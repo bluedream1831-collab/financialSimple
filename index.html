@@ -209,7 +209,7 @@
     }
 
     /* 每月收支歷史紀錄樣式 */
-    .hist-form { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)) auto; gap:8px; align-items:end; margin-bottom:14px; padding:12px; border-radius:12px; background:var(--bg-body); }
+    .hist-form { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)) auto auto; gap:8px; align-items:end; margin-bottom:14px; padding:12px; border-radius:12px; background:var(--bg-body); }
     .hist-form label { display:grid; gap:4px; font-size:.72rem; color:var(--text-sub); }
     .hist-form input { width:100%; min-height:36px; padding:5px 8px; border:1px solid rgba(100,116,139,.3); font-size:.85rem; }
     .hist-chart-box { position:relative; height:280px; width:100%; margin:12px 0 16px; }
@@ -652,6 +652,39 @@
       .inc-ratio-head, .inc-ratio-legend { font-size: .72rem; }
     }
 
+
+    .pt-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      margin-left: 5px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: .68rem;
+      font-weight: 700;
+      background: rgba(212, 175, 55, 0.16);
+      color: var(--c-gold);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      vertical-align: middle;
+    }
+    .hist-pt-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: .78rem;
+      color: var(--c-gold);
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      padding: 0 4px;
+    }
+    .hist-pt-check input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--c-gold);
+      cursor: pointer;
+    }
+
     /* ============ STEALTH BLACK & GOLD EDITION (V2.8 Private) ============ */
     :root {
       --bg-body: #f7f5f0;
@@ -1025,7 +1058,7 @@
 
   <!-- 壓力測試 -->
   <div class="control-zone" data-collapsible="true">
-    <div class="section-title compact-header-bar" onclick="toggleSectionCollapse(this.parentElement)">
+    <div class="section-title compact-header-bar">
       <span style="color:var(--c-danger)"><i class="fas fa-arrow-trend-down"></i> 股災／升息與複合壓力測試</span>
       <span class="collapse-chevron"><i class="fas fa-chevron-down"></i></span>
     </div>
@@ -1220,8 +1253,8 @@
       <span><i class="fas fa-calendar-check"></i> 每月主動／被動收入歷史紀錄</span>
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
         <select id="hist_year_filter" onchange="renderIncomeHistory()" aria-label="篩選年份" style="min-height:32px; padding:4px 8px; border:1px solid rgba(148,163,184,.4); border-radius:20px; font-size:.8rem; font-weight:700; color:var(--c-blue);">
-          <option value="all">全部年份 (2016–2026)</option>
-          <option value="annual" selected>年度彙總檢視 (2016–2026)</option>
+          <option value="all">全部年份 (2015–2026)</option>
+          <option value="annual" selected>年度彙總檢視 (2015–2026)</option>
           <option value="2026">2026 年</option>
           <option value="2025">2025 年</option>
           <option value="2024">2024 年</option>
@@ -1233,6 +1266,7 @@
           <option value="2018">2018 年</option>
           <option value="2017">2017 年</option>
           <option value="2016">2016 年</option>
+          <option value="2015">2015 年</option>
         </select>
         <button class="h-btn" type="button" onclick="loadDefault2026Seed()"><i class="fas fa-rotate-left"></i> 重設歷史紀錄</button>
         <button class="h-btn" type="button" onclick="exportExcel()" style="color:var(--c-safe);border-color:var(--c-safe);"><i class="fas fa-file-excel"></i> 匯出 Excel</button>
@@ -1254,6 +1288,7 @@
       <label>其他獎金(元)<input type="number" id="h_other_bonus" value="0"></label>
       <label>保單配息(元)<input type="number" id="h_policy_div" value="0"></label>
       <label>ETF配息(元)<input type="number" id="h_etf_div" value="0"></label>
+      <label class="hist-pt-check" title="勾選代表本月有兼差收入"><input type="checkbox" id="h_part_time"> 有兼差</label>
       <button class="btn-add-asset" type="button" onclick="saveIncomeHistory()" style="height:36px;"><i class="fas fa-plus"></i> 儲存本月</button>
     </div>
 
@@ -2130,7 +2165,8 @@
       bonus: Number(document.getElementById('h_bonus').value) || 0,
       otherBonus: Number(document.getElementById('h_other_bonus').value) || 0,
       policyDiv: Number(document.getElementById('h_policy_div').value) || 0,
-      etfDiv: Number(document.getElementById('h_etf_div').value) || 0
+      etfDiv: Number(document.getElementById('h_etf_div').value) || 0,
+      hasPartTime: Boolean(document.getElementById('h_part_time')?.checked)
     };
     const idx = incomeHistory.findIndex(x => x.month === month);
     if (idx >= 0) incomeHistory[idx] = row;
@@ -2150,6 +2186,8 @@
     document.getElementById('h_other_bonus').value = r.otherBonus;
     document.getElementById('h_policy_div').value = r.policyDiv;
     document.getElementById('h_etf_div').value = r.etfDiv;
+    const ptEl = document.getElementById('h_part_time');
+    if (ptEl) ptEl.checked = Boolean(r.hasPartTime);
     showToast(`已載入 ${month} 至上方編輯欄`);
   }
 
@@ -2286,11 +2324,11 @@
 
     // Sheet 3: 歷史收支明細
     if (incHistory) {
-      const histHeader = ['月份', '薪資收入(含加班費)', '獎金', '其他獎金', '主動小計', '保單配息', 'ETF配息', '被動小計', '當月總收入'];
+      const histHeader = ['月份', '兼差標記', '薪資收入(含加班費)', '獎金', '其他獎金', '主動小計', '保單配息', 'ETF配息', '被動小計', '當月總收入'];
       const histData = incomeHistory.map(r => {
         const act = (Number(r.salary)||0) + (Number(r.bonus)||0) + (Number(r.otherBonus)||0);
         const pas = (Number(r.policyDiv)||0) + (Number(r.etfDiv)||0);
-        return [r.month, Number(r.salary)||0, Number(r.bonus)||0, Number(r.otherBonus)||0, act, Number(r.policyDiv)||0, Number(r.etfDiv)||0, pas, act + pas];
+        return [r.month, r.hasPartTime ? '有兼差' : '', Number(r.salary)||0, Number(r.bonus)||0, Number(r.otherBonus)||0, act, Number(r.policyDiv)||0, Number(r.etfDiv)||0, pas, act + pas];
       });
       const wsHist = XLSX.utils.aoa_to_sheet([histHeader, ...histData]);
       wsHist['!cols'] = [{ wch: 12 }, { wch: 18 }, { wch: 12 }, { wch: 12 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 14 }];
@@ -2319,11 +2357,11 @@
   }
 
   function exportHistoryCSV() {
-    const head = ['月份','薪資收入(含加班費)','獎金','其他獎金','主動合計','保單配息','ETF配息','被動合計','當月總收入'];
+    const head = ['月份','兼差標記','薪資收入(含加班費)','獎金','其他獎金','主動合計','保單配息','ETF配息','被動合計','當月總收入'];
     const lines = incomeHistory.map(r => {
       const act = r.salary + r.bonus + r.otherBonus;
       const pas = r.policyDiv + r.etfDiv;
-      return [r.month, r.salary, r.bonus, r.otherBonus, act, r.policyDiv, r.etfDiv, pas, act + pas].join(',');
+      return [r.month, r.hasPartTime ? '有兼差' : '', r.salary, r.bonus, r.otherBonus, act, r.policyDiv, r.etfDiv, pas, act + pas].join(',');
     });
     const blob = new Blob(['\uFEFF' + head.join(',') + '\n' + lines.join('\n')], { type:'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -2349,13 +2387,14 @@
       const map = {};
       incomeHistory.forEach(r => {
         const y = r.month.slice(0, 4);
-        if (!map[y]) map[y] = { month: y + ' 年度', salary:0, bonus:0, otherBonus:0, policyDiv:0, etfDiv:0, ins:0, isAnnual:true };
+        if (!map[y]) map[y] = { month: y + ' 年度', salary:0, bonus:0, otherBonus:0, policyDiv:0, etfDiv:0, ins:0, ptMonths:0, isAnnual:true };
         map[y].salary += Number(r.salary) || 0;
         map[y].bonus += Number(r.bonus) || 0;
         map[y].otherBonus += Number(r.otherBonus) || 0;
         map[y].policyDiv += Number(r.policyDiv) || 0;
         map[y].etfDiv += Number(r.etfDiv) || 0;
         map[y].ins += Number(r.ins) || 0;
+        if (r.hasPartTime) map[y].ptMonths += 1;
       });
       rowsToShow = Object.values(map).sort((a,b) => a.month.localeCompare(b.month));
     } else if (filterVal === 'all') {
@@ -2375,7 +2414,7 @@
           <button class="h-btn" style="display:inline-flex;padding:3px 7px;font-size:.72rem" onclick="editHistoryRow('${esc(r.month)}')">改</button>
           <button class="h-btn" style="display:inline-flex;padding:3px 7px;font-size:.72rem;color:var(--c-danger)" onclick="deleteHistoryRow('${esc(r.month)}')">刪</button>`;
       return `<tr>
-        <td><b>${esc(r.month)}</b></td>
+        <td><b>${esc(r.month)}</b>${r.isAnnual ? (r.ptMonths > 0 ? `<span class="pt-badge" title="此年度有兼差紀錄的月份數">兼差 ${r.ptMonths} 個月</span>` : '') : (r.hasPartTime ? `<span class="pt-badge">兼差</span>` : '')}</td>
         <td class="privacy-blur">${fmt(r.salary)}</td>
         <td class="privacy-blur">${fmt(bonusAll)}</td>
         <td class="privacy-blur" style="color:var(--c-blue);font-weight:700">${fmt(act)}</td>
@@ -3071,7 +3110,8 @@
           policyDiv: Number.isFinite(Number(x.policyDiv)) ? Number(x.policyDiv) : 0,
           etfDiv: Number.isFinite(Number(x.etfDiv)) ? Number(x.etfDiv) : 0,
           ins: Number.isFinite(Number(x.ins)) ? Number(x.ins) : 0,
-          isComplete: typeof x.isComplete === 'boolean' ? x.isComplete : true
+          isComplete: typeof x.isComplete === 'boolean' ? x.isComplete : true,
+          hasPartTime: Boolean(x.hasPartTime)
         }))
       : [];
     quarterlySnapshots = Array.isArray(payload.quarterlySnapshots) ? payload.quarterlySnapshots : [];
